@@ -1,0 +1,60 @@
+name: billtracker
+base: core24
+version: '8.3.0'
+summary: Track bills, budgets and savings
+description: |
+  BillTracker helps you organize bills, subscriptions, budgets and savings
+  goals in one desktop application. Optional PIN protection is available.
+  Exchange-rate updates require an internet connection.
+grade: stable
+confinement: strict
+license: MIT
+icon: billtracker.png
+
+apps:
+  billtracker:
+    command: bin/billtracker
+    desktop: usr/share/applications/billtracker.desktop
+    plugs:
+      - desktop
+      - desktop-legacy
+      - home
+      - network
+      - opengl
+      - wayland
+      - x11
+
+parts:
+  billtracker:
+    plugin: python
+    source: .
+    python-packages:
+      - PyQt6
+      - cryptography
+      - reportlab
+    build-packages:
+      - python3-venv
+    stage-packages:
+      - libdbus-1-3
+      - libegl1
+      - libfontconfig1
+      - libglib2.0-0
+      - libopengl0
+      - libx11-6
+      - libxcb-cursor0
+      - libxcb-icccm4
+      - libxcb-image0
+      - libxcb-keysyms1
+      - libxcb-render-util0
+      - libxcb-xkb1
+      - libxkbcommon-x11-0
+    override-build: |
+      craftctl default
+      install -Dm755 snap/local/billtracker "$CRAFT_PART_INSTALL/bin/billtracker"
+      install -Dm644 Billtracker_qt.py "$CRAFT_PART_INSTALL/usr/share/billtracker/Billtracker_qt.py"
+      install -Dm644 billtracker.png "$CRAFT_PART_INSTALL/usr/share/billtracker/billtracker.png"
+      install -Dm644 README.md "$CRAFT_PART_INSTALL/usr/share/billtracker/README.md"
+      install -Dm644 README_GE.md "$CRAFT_PART_INSTALL/usr/share/billtracker/README_GE.md"
+      cp -r icons "$CRAFT_PART_INSTALL/usr/share/billtracker/icons"
+      install -Dm644 snap/gui/billtracker.desktop "$CRAFT_PART_INSTALL/usr/share/applications/billtracker.desktop"
+      install -Dm644 billtracker.png "$CRAFT_PART_INSTALL/meta/gui/billtracker.png"

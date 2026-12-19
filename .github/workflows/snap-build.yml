@@ -1,0 +1,42 @@
+name: Build Snap
+
+on:
+  push:
+    branches:
+      - snap-store-packaging-830
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build Snap
+        id: snapcraft
+        uses: canonical/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79
+      - name: Install Snap
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
+        run: sudo snap install --dangerous "$SNAP_FILE"
+      - name: Check graphical startup
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth
+          set +e
+          timeout --kill-after=5s 20s xvfb-run -a snap run billtracker
+          result=$?
+          set -e
+          if [ "$result" -ne 124 ]; then
+            echo "BillTracker exited unexpectedly with status $result"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: billtracker-snap
+          path: ${{ steps.snapcraft.outputs.snap }}
+          if-no-files-found: error
+          retention-days: 7

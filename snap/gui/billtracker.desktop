@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BillTracker
+Comment=Track bills, budgets and savings
+Exec=billtracker
+Icon=${SNAP}/meta/gui/billtracker.png
+Terminal=false
+Categories=Office;Finance;Qt;
+Keywords=finance;bills;budget;money;tracker;
