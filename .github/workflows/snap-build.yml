@@ -29,7 +29,9 @@ jobs:
           unsquashfs -cat "$SNAP_FILE" usr/share/billtracker/LICENSE | cmp - LICENSE
           unsquashfs -cat "$SNAP_FILE" usr/share/billtracker/THIRD_PARTY_NOTICES.md | cmp - snap/THIRD_PARTY_NOTICES.md
           unsquashfs -cat "$SNAP_FILE" usr/share/billtracker/snapcraft.yaml | cmp - snap/snapcraft.yaml
+          unsquashfs -cat "$SNAP_FILE" usr/share/billtracker/Billtracker_qt.py | cmp - Billtracker_qt.py
           unsquashfs -ll "$SNAP_FILE" | grep -E 'site-packages/pyqt6-[^/]+\.dist-info/licenses/LICENSE$'
+          unsquashfs -ll "$SNAP_FILE" | grep -E 'site-packages/pyqt6_qt6-[^/]+\.dist-info/LICENSE$'
       - name: Check graphical startup
         env:
           QT_DEBUG_PLUGINS: '1'
