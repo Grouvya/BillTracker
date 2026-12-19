@@ -88,8 +88,8 @@ BillTracker is available under the [MIT License](LICENSE).
 
 💖 **Enjoying BillTracker?** 
 If this app has helped you save money or organize your life, consider buying me a coffee to support future development and updates!
-- **Donate (Buy me a coffee ☕)**: [paypal.me/grouvy](https://www.paypal.com/paypalme/grouvy)
-- **Contact**: [t.me/ofinilet](https://t.me/ofinilet)
+- **Donate (Buy me a coffee ☕)**: [revolut.me/grouvya](https://www.revolut.me/grouvya)
+- **Contact**: [Nia Kupatadze (Grouvya!) — Windows App Developer in Switzerland & AI App Builder](https://grouvya.site/)
 
 ## 📝 Changelog
 
@@ -134,7 +134,7 @@ If this app has helped you save money or organize your life, consider buying me 
 - **Feature**: Added daily budget tracker which automatically divides remaining budget by the days left in the current month.
 - **UI Polish**: Removed duplicate emojis on Donate, Contact, and About sections.
 - **Bug Fixes**: Fixed missing undefined variables in synchronization code, Savings Goal currency dialog, and Calendar parsing logic.
-- **Enhancements**: Updated donate link to PayPal (paypalme/grouvy).
+- **Enhancements**: Updated the donation link.
 - **Core Stability**: Resolved encoding bugs that caused Mojibake UI corruption.
 - **Themes**: Fixed the Shattered Glass theme crash by rendering dynamic backgrounds directly on `paintEvent`.
 - **Logic**: Fixed Savings data saving regression.

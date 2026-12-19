@@ -6407,10 +6407,10 @@ class BillTrackerWindow(QMainWindow):
             self.update_display()
 
     def open_contact(self):
-        webbrowser.open("https://t.me/ofinilet")
+        webbrowser.open("https://grouvya.site/")
 
     def open_donate(self):
-        webbrowser.open("https://www.paypal.com/paypalme/grouvy")
+        webbrowser.open("https://www.revolut.me/grouvya")
 
     def export_csv(self):
         """Export data to CSV."""
