@@ -1,6 +1,6 @@
 # 💰 BillTracker - The Premium Financial Hub
 
-**Source version 8.3.0** | Created with ❤️ by **Grouvya**
+**Version 8.3.0** | Created with ❤️ by **Grouvya**
 
 A modern, high-performance financial management ecosystem built with Python and PyQt6. Streamline your bills, automate your subscriptions, and crush your savings goals—all from a beautifully crafted, highly customizable interface.
 
@@ -19,8 +19,7 @@ A modern, high-performance financial management ecosystem built with Python and 
 ## Screenshots
 
 The screenshots use fictional example data.
-The redesigned dashboard shown here is currently available when running this source,
-not in the 8.2.0 installer.
+The redesigned dashboard shown here is included in version 8.3.0.
 
 ![Dashboard with example budget](docs/screenshots/dashboard.png)
 ![Unpaid bills with example entries](docs/screenshots/unpaid-bills.png)
@@ -28,10 +27,10 @@ not in the 8.2.0 installer.
 
 ## 🛠️ Installation & Setup
 
-For Windows, download the latest installer (currently version 8.2.0) from
+For Windows, download the latest installer from
 [GitHub Releases](https://github.com/Grouvya/BillTracker/releases/latest).
-It installs for the current user without administrator access. The redesigned
-dashboard in version 8.3.0 is currently available from source only.
+It installs for the current user without administrator access. The installer is
+unsigned, so Windows may display a security warning.
 
 To run from source:
 
@@ -105,7 +104,7 @@ If this app has helped you save money or organize your life, consider buying me 
 
 ## 📝 Changelog
 
-### Version 8.3.0 (source)
+### Version 8.3.0
 - Redesigned the dashboard with summary cards, upcoming bills, and an Add Bill dialog.
 - Refreshed themes, navigation, and tables; improved the layout for narrower windows.
 
