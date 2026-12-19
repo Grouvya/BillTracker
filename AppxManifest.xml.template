@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <!-- 
+    The Identity node must match your reserved Microsoft Partner Center details.
+    These fields will be automatically replaced by build_msix.py, or you can update them manually.
+  -->
+  <Identity
+    Name="{PACKAGE_IDENTITY_NAME}"
+    Publisher="{PUBLISHER_IDENTITY}"
+    Version="{VERSION}"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Bill_Tracker</DisplayName>
+    <PublisherDisplayName>{PUBLISHER_DISPLAY_NAME}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- Target Windows 10 (Build 1809 / 17763) and higher -->
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22000.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US"/>
+  </Resources>
+
+  <Applications>
+    <!-- 
+      Executable must point to the name of the main compiled executable.
+      EntryPoint="Windows.FullTrustApplication" allows classic Win32 apps to run with full trust.
+    -->
+    <Application Id="BillTracker"
+      Executable="Billtracker_qt.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Bill_Tracker"
+        Description="Personal Bill and Expense Tracker"
+        BackgroundColor="#0f172a"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- runFullTrust capability allows running the Win32 binary inside the container -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
