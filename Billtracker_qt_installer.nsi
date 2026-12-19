@@ -4,49 +4,37 @@
 ;--------------------------------
 ;General
 
-  ;Name and file
-  Name "Billtracker"
-  OutFile "Billtracker_qt_Installer.exe"
+  !ifndef APP_VERSION
+    !define APP_VERSION "8.2.0"
+  !endif
+  !ifndef WIN_VERSION
+    !define WIN_VERSION "8.2.0.0"
+  !endif
+
+  Name "BillTracker"
+  OutFile "dist\BillTracker-${APP_VERSION}-Setup.exe"
   Unicode True
-  VIProductVersion "8.0.33.0"
-  VIAddVersionKey "FileVersion" "8.0.33.0"
+  VIProductVersion "${WIN_VERSION}"
+  VIAddVersionKey "FileVersion" "${WIN_VERSION}"
   VIAddVersionKey "ProductName" "BillTracker"
   VIAddVersionKey "CompanyName" "Grouvya"
   VIAddVersionKey "FileDescription" "Personal Bill and Expense Tracker"
   VIAddVersionKey "LegalCopyright" "(c) 2026 Grouvya"
 
-  ;Default Installation Directory
-  InstallDir "$PROGRAMFILES\Billtracker"
+  InstallDir "$LOCALAPPDATA\Programs\BillTracker"
 
   ;Get installation folder from registry if available
-  InstallDirRegKey HKCU "Software\Billtracker" ""
+  InstallDirRegKey HKCU "Software\Grouvya\BillTracker" ""
 
-  ;Request application privileges for Windows Vista
-  RequestExecutionLevel admin
+  RequestExecutionLevel user
 
 ;--------------------------------
 ;Interface Settings
 
   !include "MUI2.nsh"
-  !include "LogicLib.nsh"
-  !include "LogicLib.nsh"
-
   !define MUI_ABORTWARNING
   !define MUI_ICON "billtracker.ico"
   !define MUI_UNICON "billtracker.ico"
-
-;--------------------------------
-;Functions
-
-  Function .onInit
-    UserInfo::GetAccountType
-    Pop $0
-    ${If} $0 != "admin"
-      MessageBox MB_OK|MB_ICONSTOP "You need administrator rights to install Billtracker."
-      SetErrorLevel 740 ; ERROR_ELEVATION_REQUIRED
-      Quit
-    ${EndIf}
-  FunctionEnd
 
 ;--------------------------------
 ;Pages
@@ -75,17 +63,23 @@ Section "Billtracker" SecDummy
 
   SetOutPath "$INSTDIR"
   
-  ;ADD YOUR OWN FILES HERE...
   File "dist\Billtracker_qt.exe"
   File "billtracker.ico"
   File "billtracker.png"
   File "tray.ico"
   
   ;Store installation folder
-  WriteRegStr HKCU "Software\Billtracker" "" $INSTDIR
+  WriteRegStr HKCU "Software\Grouvya\BillTracker" "" $INSTDIR
   
   ;Create uninstaller
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker" "DisplayName" "BillTracker"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker" "DisplayVersion" "${APP_VERSION}"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker" "Publisher" "Grouvya"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker" "DisplayIcon" "$INSTDIR\billtracker.ico"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker" "NoModify" 1
+  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker" "NoRepair" 1
   
   ;Create Shortcuts
   CreateDirectory "$SMPROGRAMS\Billtracker"
@@ -104,6 +98,9 @@ SectionEnd
 Section "Uninstall"
 
   Delete "$INSTDIR\Billtracker_qt.exe"
+  Delete "$INSTDIR\billtracker.ico"
+  Delete "$INSTDIR\billtracker.png"
+  Delete "$INSTDIR\tray.ico"
   Delete "$INSTDIR\Uninstall.exe"
 
   Delete "$SMPROGRAMS\Billtracker\Billtracker.lnk"
@@ -111,7 +108,8 @@ Section "Uninstall"
   Delete "$DESKTOP\Billtracker.lnk"
   RMDir "$SMPROGRAMS\Billtracker"
 
-  DeleteRegKey /ifempty HKCU "Software\Billtracker"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\BillTracker"
+  DeleteRegKey HKCU "Software\Grouvya\BillTracker"
 
   RMDir "$INSTDIR"
 

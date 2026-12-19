@@ -4668,6 +4668,7 @@ class BillCalendarWidget(QCalendarWidget):
 
     def set_data(self, unpaid, paid):
         self.daily_bills = {}
+        normalized_dates = {}
         
         def normalize_date(date_val):
             """Normalize various date formats to yyyy-MM-dd string."""
@@ -4680,10 +4681,13 @@ class BillCalendarWidget(QCalendarWidget):
                 
                 # If it's a string, try to parse it
                 if isinstance(date_val, str):
+                    if date_val in normalized_dates:
+                        return normalized_dates[date_val]
                     # Try QDate parsing first
                     qdate = QDate.fromString(date_val, "yyyy-MM-dd")
                     if qdate.isValid():
-                        return qdate.toString("yyyy-MM-dd")
+                        normalized_dates[date_val] = qdate.toString("yyyy-MM-dd")
+                        return normalized_dates[date_val]
                     
                     # Try other formats if needed, or simple string handling
                     # For now, let's assume if it's not yyyy-MM-dd it might need repair, 
@@ -4691,9 +4695,12 @@ class BillCalendarWidget(QCalendarWidget):
                     # Let's try ISO format fallback
                     try:
                         dt = datetime.fromisoformat(date_val).date()
-                        return dt.strftime("%Y-%m-%d")
+                        normalized_dates[date_val] = dt.strftime("%Y-%m-%d")
+                        return normalized_dates[date_val]
                     except ValueError:
                         pass
+                    normalized_dates[date_val] = date_val
+                    return date_val
                         
                 return str(date_val) # Fallback to original string
             except Exception:
@@ -6824,7 +6831,11 @@ class BillTrackerWindow(QMainWindow):
                 readme_path = resource_path('README.md')
                 with open(readme_path, 'r', encoding='utf-8') as f:
                     readme_content = f.read()
-                    
+
+            readme_content = re.sub(
+                r'<!-- app:hide:start -->.*?<!-- app:hide:end -->\s*',
+                '', readme_content, flags=re.DOTALL
+            )
             self.about_text_widget.setText(readme_content)
             
             # Explicitly trigger layout update many things happen after loading markdown
@@ -7013,6 +7024,7 @@ class BillTrackerWindow(QMainWindow):
         self.unpaid_table.setRowCount(len(filtered_bills))
         
         today = date.today().isoformat()
+        parsed_dates = {}
         for i, bill in enumerate(filtered_bills):
             metadata = self.currencies.get(bill['currency'], {'symbol': '$'})
             symbol = metadata.get('symbol', '$') if isinstance(metadata, dict) else metadata
@@ -7035,7 +7047,12 @@ class BillTrackerWindow(QMainWindow):
             # Check overdue
             try:
                 due_raw = bill.get('due_date', '')
-                due_date = safe_parse_date(due_raw, None)
+                if isinstance(due_raw, str):
+                    if due_raw not in parsed_dates:
+                        parsed_dates[due_raw] = safe_parse_date(due_raw, None)
+                    due_date = parsed_dates[due_raw]
+                else:
+                    due_date = safe_parse_date(due_raw, None)
                 if due_date and due_date < today:
                     for item in [name_item, amount_item, cat_item, date_item, freq_item]:
                         item.setForeground(QColor('#ff4d4d')) # Red text

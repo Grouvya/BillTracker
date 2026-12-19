@@ -15,14 +15,22 @@ A modern, high-performance financial management ecosystem built with Python and 
 - **📅 Calendar Integration**: See your upcoming bills plotted directly on an interactive calendar.
 - **📉 Import & Export**: Import bank statements and export data to CSV or PDF.
 
+<!-- app:hide:start -->
 ## Screenshots
 
 The screenshots use fictional example data.
 
 ![Dashboard with example budget](docs/screenshots/dashboard.png)
 ![Unpaid bills with example entries](docs/screenshots/unpaid-bills.png)
+<!-- app:hide:end -->
 
 ## 🛠️ Installation & Setup
+
+For Windows, download the latest installer from
+[GitHub Releases](https://github.com/Grouvya/BillTracker/releases/latest).
+It installs for the current user without administrator access.
+
+To run from source:
 
 1. Make sure you have **Python 3.10+** installed.
 2. Clone the repository and install the dependencies:
@@ -45,17 +53,18 @@ The application stores its configuration and data in `~/.bill_tracker`.
 Back up this directory before moving or reinstalling the app. Exchange-rate
 updates require internet access; the app can use cached rates when available.
 
-## 📦 Building on Windows
+## 📦 Building the Windows installer
 
 You can build a standalone Windows Installer using NSIS:
 1. Install [NSIS](https://nsis.sourceforge.io/).
 2. Install PyInstaller and build the application with its resources:
    ```powershell
    pip install pyinstaller
-   python -m PyInstaller --noconfirm --clean --onedir --windowed --name Billtracker_qt --icon billtracker.ico --add-data "billtracker.ico;." --add-data "billtracker.png;." --add-data "tray.ico;." --add-data "README.md;." --add-data "README_GE.md;." --add-data "icons;icons" Billtracker_qt.py
+   python -m PyInstaller --noconfirm --clean --onefile --windowed --name Billtracker_qt --icon billtracker.ico --add-data "billtracker.ico;." --add-data "billtracker.png;." --add-data "tray.ico;." --add-data "README.md;." --add-data "README_GE.md;." --add-data "icons;icons" Billtracker_qt.py
    ```
-3. Use `scripts/build_msix.py` for an MSIX build, or adapt
-   `Billtracker_qt_installer.nsi` to your local NSIS build layout.
+3. Compile `Billtracker_qt_installer.nsi` with NSIS. The installer is written
+   to `dist\BillTracker-8.2.0-Setup.exe`. Pass `APP_VERSION` and `WIN_VERSION`
+   to NSIS when building another version.
 
 ### Microsoft Store / MSIX
 
