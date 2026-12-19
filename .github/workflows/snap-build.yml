@@ -23,11 +23,14 @@ jobs:
           SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
         run: sudo snap install --dangerous "$SNAP_FILE"
       - name: Check graphical startup
+        env:
+          QT_DEBUG_PLUGINS: '1'
+          PYTHONUNBUFFERED: '1'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb xauth
           set +e
-          timeout --kill-after=5s 20s xvfb-run -a snap run billtracker
+          timeout --kill-after=5s 20s xvfb-run -a --server-args="-ac -screen 0 1280x900x24" snap run billtracker
           result=$?
           set -e
           if [ "$result" -ne 124 ]; then
