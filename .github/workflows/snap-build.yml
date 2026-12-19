@@ -22,6 +22,14 @@ jobs:
         env:
           SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
         run: sudo snap install --dangerous "$SNAP_FILE"
+      - name: Check included license and source notices
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
+        run: |
+          unsquashfs -cat "$SNAP_FILE" usr/share/billtracker/LICENSE | cmp - LICENSE
+          unsquashfs -cat "$SNAP_FILE" usr/share/billtracker/THIRD_PARTY_NOTICES.md | cmp - snap/THIRD_PARTY_NOTICES.md
+          unsquashfs -cat "$SNAP_FILE" usr/share/billtracker/snapcraft.yaml | cmp - snap/snapcraft.yaml
+          unsquashfs -ll "$SNAP_FILE" | grep -E 'site-packages/pyqt6-[^/]+\.dist-info/licenses/LICENSE$'
       - name: Check graphical startup
         env:
           QT_DEBUG_PLUGINS: '1'
