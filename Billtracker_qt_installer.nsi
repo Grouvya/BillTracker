@@ -5,10 +5,10 @@
 ;General
 
   !ifndef APP_VERSION
-    !define APP_VERSION "8.2.0"
+    !define APP_VERSION "8.3.0"
   !endif
   !ifndef WIN_VERSION
-    !define WIN_VERSION "8.2.0.0"
+    !define WIN_VERSION "8.3.0.0"
   !endif
 
   Name "BillTracker"

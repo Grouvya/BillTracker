@@ -1,12 +1,12 @@
 # 💰 BillTracker - The Premium Financial Hub
 
-**Version 8.2.0** | Created with ❤️ by **Grouvya**
+**Source version 8.3.0** | Created with ❤️ by **Grouvya**
 
 A modern, high-performance financial management ecosystem built with Python and PyQt6. Streamline your bills, automate your subscriptions, and crush your savings goals—all from a beautifully crafted, highly customizable interface.
 
 ## ✨ Features
 
-- **📊 Comprehensive Dashboard**: Track your total budget, unpaid bills, and remaining balance at a glance.
+- **📊 Comprehensive Dashboard**: Track your budget, unpaid bills, remaining balance, and upcoming bills at a glance. Use **Add Bill** (or Ctrl+N) to open the bill-entry dialog.
 - **💸 Savings & Subscriptions**: Dedicated hubs to manage your monthly recurring subscriptions and track progress towards your long-term savings goals.
 - **🌍 Multi-Currency Support**: Add bills in different currencies and refresh exchange rates over the internet.
 - **🎨 Premium Themes**: Personalize your experience with over 8 beautiful themes, including Dark, Light, Neon Night, Nordic Forest, Shattered Glass, and Pastel Dream. You can also pick a custom accent color!
@@ -19,6 +19,8 @@ A modern, high-performance financial management ecosystem built with Python and 
 ## Screenshots
 
 The screenshots use fictional example data.
+The redesigned dashboard shown here is currently available when running this source,
+not in the 8.2.0 installer.
 
 ![Dashboard with example budget](docs/screenshots/dashboard.png)
 ![Unpaid bills with example entries](docs/screenshots/unpaid-bills.png)
@@ -26,9 +28,10 @@ The screenshots use fictional example data.
 
 ## 🛠️ Installation & Setup
 
-For Windows, download the latest installer from
+For Windows, download the latest installer (currently version 8.2.0) from
 [GitHub Releases](https://github.com/Grouvya/BillTracker/releases/latest).
-It installs for the current user without administrator access.
+It installs for the current user without administrator access. The redesigned
+dashboard in version 8.3.0 is currently available from source only.
 
 To run from source:
 
@@ -63,7 +66,7 @@ You can build a standalone Windows Installer using NSIS:
    python -m PyInstaller --noconfirm --clean --onefile --windowed --name Billtracker_qt --icon billtracker.ico --add-data "billtracker.ico;." --add-data "billtracker.png;." --add-data "tray.ico;." --add-data "README.md;." --add-data "README_GE.md;." --add-data "icons;icons" Billtracker_qt.py
    ```
 3. Compile `Billtracker_qt_installer.nsi` with NSIS. The installer is written
-   to `dist\BillTracker-8.2.0-Setup.exe`. Pass `APP_VERSION` and `WIN_VERSION`
+   to `dist\BillTracker-8.3.0-Setup.exe`. Pass `APP_VERSION` and `WIN_VERSION`
    to NSIS when building another version.
 
 ### Microsoft Store / MSIX
@@ -101,6 +104,10 @@ If this app has helped you save money or organize your life, consider buying me 
 - **Contact**: [Nia Kupatadze (Grouvya!) — Windows App Developer in Switzerland & AI App Builder](https://grouvya.site/)
 
 ## 📝 Changelog
+
+### Version 8.3.0 (source)
+- Redesigned the dashboard with summary cards, upcoming bills, and an Add Bill dialog.
+- Refreshed themes, navigation, and tables; improved the layout for narrower windows.
 
 ### Version 8.0.33
 - **Startup Performance:** Removed artificial splash-screen delays and reduced decorative animation overhead for a snappier launch.

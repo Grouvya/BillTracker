@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-# Version 8.2.0
+# Version 8.3.0
 # To run: pip install PyQt6 cryptography
 
-__version__ = '8.2.0'
+__version__ = '8.3.0'
 
 import sys
 import math
+import heapq
 import os
 import json
 import base64
@@ -109,6 +110,13 @@ from PyQt6.QtWidgets import QComboBox as _QComboBox
 TRANSLATIONS = {
     'English': {
         "app_title": "Bill & Savings Tracker",
+        "dashboard_subtitle": "Your finances at a glance",
+        "card_budget": "Budget",
+        "card_unpaid": "Unpaid",
+        "card_remaining": "Remaining",
+        "upcoming_bills": "Upcoming bills",
+        "no_upcoming_bills": "No unpaid bills yet",
+        "view_all_bills": "View all",
         "budget_group_title": "Set Your Budget",
         "budget_row_title": "Budget Amount",
         "set_budget_button": "Set Budget",
@@ -450,6 +458,13 @@ TRANSLATIONS = {
     },
     'Georgian': {
         "app_title": "ხარჯების და გადასახადების ტრეკერი",
+        "dashboard_subtitle": "თქვენი ფინანსების მიმოხილვა",
+        "card_budget": "ბიუჯეტი",
+        "card_unpaid": "გადასახდელი",
+        "card_remaining": "დარჩენილი",
+        "upcoming_bills": "მომავალი გადასახადები",
+        "no_upcoming_bills": "გადასახდელი ბილები არ არის",
+        "view_all_bills": "ყველას ნახვა",
         "budget_group_title": "ბიუჯეტის განსაზღვრა",
         "budget_row_title": "ბიუჯეტის რაოდენობა",
         "set_budget_button": "ბიუჯეტის შენახვა",
@@ -1703,7 +1718,7 @@ class ThemeManager:
                 'warning': '#ffaa00'
             },
             'Light': {
-                'bg': '#fdfd96',
+                'bg': '#f5f6fa',
                 'surface': '#ffffff',
                 'text': '#000000',
                 'text_secondary': '#5f6368',
@@ -1824,6 +1839,7 @@ class ThemeManager:
             bg_style = f"background-color: rgba(20, 20, 30, 0.87);"
         else:
             bg_style = f"background-color: {p['bg']};"
+        dialog_background = "rgba(20, 20, 30, 0.98)" if self.current_theme == 'Shattered Glass' else p['bg']
             
         is_transparent = self.current_theme not in ['Pastel Dream', 'Light', 'Pride', 'Trans Pride']
         main_bg = "transparent" if is_transparent else p['bg']
@@ -1837,6 +1853,7 @@ class ThemeManager:
         return f"""
             QWidget {{ background-color: {widget_bg}; color: {p['text']}; }}
             QMainWindow, QDialog {{ background-color: {main_bg}; color: {p['text']}; }}
+            QDialog#addBillDialog {{ background-color: {dialog_background}; }}
             QWidget#CentralWidget {{ background-color: transparent; }}
             QScrollArea, QScrollArea > QWidget > QWidget {{ background-color: transparent; }}
             QLabel {{ color: {p['text']}; }}
@@ -1856,47 +1873,68 @@ class ThemeManager:
             }}
             QGroupBox {{
                 border: 1px solid {p['border']};
-                margin-top: 10px;
-                padding-top: 10px;
+                border-radius: 10px;
+                margin-top: 12px;
+                padding: 14px 12px 12px 12px;
                 font-weight: bold;
             }}
             QGroupBox::title {{ subcontrol-origin: margin; left: 10px; padding: 0 5px; }}
             QPushButton {{
-                background-color: {accent};
-                color: {contrast};
-                border: none;
-                padding: 8px 15px;
-                border-radius: 5px;
-                font-weight: bold;
+                background-color: {surface_rgba};
+                color: {p['text_secondary']};
+                border: 1px solid {p['border']};
+                padding: 8px 14px;
+                border-radius: 7px;
+                font-weight: 600;
             }}
-            QPushButton:hover {{ background-color:  {accent}; opacity: 0.9; }}
-            QPushButton:pressed {{ background-color: {accent}; opacity: 0.8; }}
-            QTabWidget::pane {{ border: 1px solid {p['border']}; }}
+            QPushButton:hover {{ background-color: {surface_hover_rgba}; border-color: {accent}; }}
+            QPushButton:pressed {{ border-color: {accent}; }}
+            QPushButton#primaryButton {{
+                background-color: {accent}; color: {contrast}; border: 1px solid {accent};
+            }}
+            QPushButton#primaryButton:hover {{ background-color: {accent}; border-color: {p['text']}; }}
+            QFrame#summaryCard {{
+                background-color: {surface_rgba};
+                border: 1px solid {p['border']};
+                border-radius: 12px;
+            }}
+            QLabel#dashboardTitle {{ font-size: 21pt; font-weight: bold; }}
+            QLabel#dashboardSubtitle {{ color: {p['text_secondary']}; font-size: 10pt; }}
+            QLabel#cardTitle {{ color: {p['text_secondary']}; font-size: 10pt; }}
+            QLabel#cardValue {{ color: {p['text_secondary']}; font-size: 17pt; font-weight: bold; }}
+            QTabWidget::pane {{ border: 0; border-top: 1px solid {p['border']}; }}
             QTabBar::tab {{
                 background-color: {surface_rgba};
-                color: {p['text']};
-                padding: 8px 12px;
-                margin-right: 2px;
-                border-top-left-radius: 4px;
-                border-top-right-radius: 4px;
+                color: {p['text_secondary']};
+                padding: 10px 15px;
+                margin-right: 4px;
+                border-top-left-radius: 7px;
+                border-top-right-radius: 7px;
             }}
+            QTabBar::tab:hover:!selected {{ background-color: {surface_hover_rgba}; }}
             QTabBar::tab:selected {{
                 background-color: {accent};
                 color: {contrast};
             }}
             QHeaderView::section {{
                 background-color: {surface_rgba};
-                color: {p['text']};
-                padding: 4px;
-                border: 1px solid {p['border']};
+                color: {p['text_secondary']};
+                padding: 9px;
+                border: 0;
+                border-bottom: 1px solid {p['border']};
             }}
             QTableWidget {{
                 gridline-color: {p['border']};
                 selection-background-color: {accent};
                 selection-color: {contrast};
                 background-color: {surface_rgba};
-                color: {p['text']};
+                alternate-background-color: {surface_hover_rgba};
+                color: {p['text_secondary']};
+                border: 1px solid {p['border']};
+                border-radius: 8px;
             }}
+            QTableWidget::item {{ padding: 6px; }}
+            QTableWidget::item:hover:!selected {{ background-color: {surface_hover_rgba}; }}
             QScrollBar:vertical {{
                 border: none;
                 background: {p['bg']};
@@ -1921,9 +1959,12 @@ class ThemeManager:
             }}
             QListWidget {{
                 background-color: {surface_rgba};
-                color: {p['text']};
+                color: {p['text_secondary']};
                 border: 1px solid {p['border']};
+                border-radius: 8px;
             }}
+            QListWidget::item {{ padding: 8px; }}
+            QListWidget::item:hover {{ background-color: {surface_hover_rgba}; }}
             /* Calendar Widget Styling */
             QCalendarWidget QAbstractItemView {{
                 alternate-background-color: {surface_rgba};
@@ -5799,43 +5840,94 @@ class BillTrackerWindow(QMainWindow):
         scroll.setWidgetResizable(True)
         scroll_widget = QWidget()
         scroll_layout = QVBoxLayout()
+        scroll_layout.setContentsMargins(18, 18, 18, 18)
+        scroll_layout.setSpacing(14)
         scroll_widget.setLayout(scroll_layout)
         scroll.setWidget(scroll_widget)
         layout.addWidget(scroll)
         
-        # Mini Mode Toggle (v6.2.0)
         mini_row = QHBoxLayout()
+        heading = QVBoxLayout()
+        title = QLabel(STRINGS["tab_dashboard"])
+        title.setObjectName("dashboardTitle")
+        heading.addWidget(title)
+        subtitle = QLabel(STRINGS["dashboard_subtitle"])
+        subtitle.setObjectName("dashboardSubtitle")
+        heading.addWidget(subtitle)
+        mini_row.addLayout(heading)
         mini_row.addStretch()
+
+        add_bill_button = QPushButton(STRINGS["add_bill_button"])
+        add_bill_button.setObjectName("primaryButton")
+        add_bill_button.setIcon(get_icon("plus"))
+        add_bill_button.clicked.connect(self.open_add_bill_dialog)
+        mini_row.addWidget(add_bill_button)
+        scroll_layout.addLayout(mini_row)
+
+        quick_actions = QHBoxLayout()
+        quick_actions.addStretch()
         self.btn_mini = QPushButton(STRINGS["btn_switch_mini"])
         self.btn_mini.setIcon(get_icon("minimize"))
         self.btn_mini.clicked.connect(self.switch_to_mini_mode)
-        mini_row.addWidget(self.btn_mini)
+        quick_actions.addWidget(self.btn_mini)
         
         self.btn_import = QPushButton(STRINGS["btn_import_csv"])
         self.btn_import.setIcon(get_icon("file-csv"))
         self.btn_import.clicked.connect(self.import_bank_statement)
-        mini_row.addWidget(self.btn_import)
-        
-        scroll_layout.addLayout(mini_row)
-        
+        quick_actions.addWidget(self.btn_import)
+        scroll_layout.addLayout(quick_actions)
+
+        cards = QHBoxLayout()
+        cards.setSpacing(12)
+        budget_card, self.budget_card_value = self.create_dashboard_card(STRINGS["card_budget"])
+        unpaid_card, self.total_unpaid_label = self.create_dashboard_card(STRINGS["card_unpaid"])
+        remaining_card, self.remaining_budget_label = self.create_dashboard_card(STRINGS["card_remaining"])
+        for card in (budget_card, unpaid_card, remaining_card):
+            cards.addWidget(card, 1)
+        scroll_layout.addLayout(cards)
+
+        upcoming_group = QGroupBox(STRINGS["upcoming_bills"])
+        upcoming_layout = QVBoxLayout(upcoming_group)
+        self.upcoming_list = QListWidget()
+        self.upcoming_list.setMinimumHeight(130)
+        self.upcoming_list.setMaximumHeight(210)
+        self.upcoming_list.itemClicked.connect(lambda item: self.show_bill_details(item, is_paid=False))
+        upcoming_layout.addWidget(self.upcoming_list)
+        upcoming_actions = QHBoxLayout()
+        upcoming_actions.addStretch()
+        view_all = QPushButton(STRINGS["view_all_bills"])
+        view_all.clicked.connect(lambda: self.tabs.setCurrentIndex(1))
+        upcoming_actions.addWidget(view_all)
+        upcoming_layout.addLayout(upcoming_actions)
+        scroll_layout.addWidget(upcoming_group)
+
+        default_currency = next(
+            (key for key, meta in self.currencies.items()
+             if isinstance(meta, dict) and meta.get('code') == 'USD'), None
+        )
         # Budget section
         budget_group = QGroupBox(STRINGS["budget_group_title"])
-        budget_layout = QHBoxLayout()
+        budget_layout = QVBoxLayout()
         self.budget_input = QLineEdit()
         budget_layout.addWidget(QLabel(STRINGS["budget_row_title"] + ":"))
-        budget_layout.addWidget(self.budget_input)
+        budget_controls = QHBoxLayout()
+        budget_controls.addWidget(self.budget_input, 1)
         
         # Use lazy combo to avoid populating all currencies on startup
-        self.budget_currency_combo = LazyCombo(items_provider=self.get_filtered_currency_list, pending_text=None)
-        budget_layout.addWidget(self.budget_currency_combo)
+        self.budget_currency_combo = LazyCombo(items_provider=self.get_filtered_currency_list, pending_text=default_currency)
+        self.budget_currency_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.budget_currency_combo.setMinimumContentsLength(12)
+        budget_controls.addWidget(self.budget_currency_combo)
         budget_search_btn = QPushButton(STRINGS["sort_name_button"])
         budget_search_btn.setIcon(get_icon("search"))
         budget_search_btn.clicked.connect(lambda: self.open_currency_search(self.budget_currency_combo))
-        budget_layout.addWidget(budget_search_btn)
+        budget_controls.addWidget(budget_search_btn)
         
         set_budget_btn = QPushButton(STRINGS["set_budget_button"])
+        set_budget_btn.setObjectName("primaryButton")
         set_budget_btn.clicked.connect(self.set_budget)
-        budget_layout.addWidget(set_budget_btn)
+        budget_controls.addWidget(set_budget_btn)
+        budget_layout.addLayout(budget_controls)
         budget_group.setLayout(budget_layout)
         scroll_layout.addWidget(budget_group)
 
@@ -5856,7 +5948,12 @@ class BillTrackerWindow(QMainWindow):
         self.savings_summary_group.setLayout(savings_sum_layout)
         scroll_layout.addWidget(self.savings_summary_group)
         
-        # Add Bill Section
+        # Add Bill dialog
+        self.add_bill_dialog = QDialog(self)
+        self.add_bill_dialog.setObjectName("addBillDialog")
+        self.add_bill_dialog.setWindowTitle(STRINGS["add_bill_group_title"])
+        self.add_bill_dialog.setMinimumWidth(500)
+        dialog_layout = QVBoxLayout(self.add_bill_dialog)
         add_bill_group = QGroupBox(STRINGS["add_bill_group_title"])
         add_bill_layout = QGridLayout()
         
@@ -5871,7 +5968,9 @@ class BillTrackerWindow(QMainWindow):
         # Currency Row with Search
         add_bill_layout.addWidget(QLabel(STRINGS["currency_label"] + ":"), 2, 0)
         curr_layout = QHBoxLayout()
-        self.bill_currency_combo = LazyCombo(items_provider=self.get_filtered_currency_list, pending_text=None)
+        self.bill_currency_combo = LazyCombo(items_provider=self.get_filtered_currency_list, pending_text=default_currency)
+        self.bill_currency_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.bill_currency_combo.setMinimumContentsLength(12)
         self.bill_currency_combo.currentTextChanged.connect(self.on_currency_changed)
         curr_layout.addWidget(self.bill_currency_combo)
         curr_search_btn = QPushButton(STRINGS["sort_name_button"])
@@ -5910,27 +6009,22 @@ class BillTrackerWindow(QMainWindow):
         add_bill_layout.addWidget(self.bill_is_subscription_chk, 6, 1)
         
         add_bill_btn = QPushButton(STRINGS["add_bill_button"])
+        add_bill_btn.setObjectName("primaryButton")
         add_bill_btn.clicked.connect(self.add_bill)
-        add_bill_layout.addWidget(add_bill_btn, 7, 0, 1, 2)
-        
+        cancel_bill_btn = QPushButton(STRINGS["btn_cancel"])
+        cancel_bill_btn.clicked.connect(self.add_bill_dialog.reject)
+        dialog_buttons = QHBoxLayout()
+        dialog_buttons.addStretch()
+        dialog_buttons.addWidget(cancel_bill_btn)
+        dialog_buttons.addWidget(add_bill_btn)
+        add_bill_layout.addLayout(dialog_buttons, 7, 0, 1, 2)
+
         add_bill_group.setLayout(add_bill_layout)
-        scroll_layout.addWidget(add_bill_group)
+        dialog_layout.addWidget(add_bill_group)
         
         # Summary Area (Quick View)
         summary_group = QGroupBox(STRINGS["group_quick_status"])
         summary_layout = QVBoxLayout()
-        
-        self.total_unpaid_label = QLabel(STRINGS["total_unpaid_label"] + " $0.00")
-        self.total_unpaid_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title_font = QFont()
-        title_font.setPointSize(12)
-        title_font.setBold(True)
-        self.total_unpaid_label.setFont(title_font)
-        summary_layout.addWidget(self.total_unpaid_label)
-        
-        self.remaining_budget_label = QLabel(STRINGS["budget_after_paying_label"] + " $0.00")
-        self.remaining_budget_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        summary_layout.addWidget(self.remaining_budget_label)
         
         self.progress_bar = QProgressBar()
         self.progress_bar.setTextVisible(True)
@@ -5943,7 +6037,9 @@ class BillTrackerWindow(QMainWindow):
         # Summarize In Currency
         currency_layout = QHBoxLayout()
         currency_layout.addWidget(QLabel(STRINGS["summarize_in_label"]))
-        self.summary_currency_combo = LazyCombo(items_provider=self.get_filtered_currency_list, pending_text=None)
+        self.summary_currency_combo = LazyCombo(items_provider=self.get_filtered_currency_list, pending_text=default_currency)
+        self.summary_currency_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.summary_currency_combo.setMinimumContentsLength(12)
         currency_layout.addWidget(self.summary_currency_combo)
         summary_search_btn = QPushButton(STRINGS["sort_name_button"])
         summary_search_btn.setIcon(get_icon("search"))
@@ -5961,7 +6057,7 @@ class BillTrackerWindow(QMainWindow):
         
         # Created By
         accent = self.theme_manager.accent_color
-        credits = QLabel(f'<a href="https://guns.lol/grouvya" style="color: {accent}; font-weight: bold; text-decoration: none;">{STRINGS["credits_link"]}</a>')
+        credits = QLabel(f'<a href="https://grouvya.site/" style="color: {accent}; font-weight: bold; text-decoration: none;">{STRINGS["credits_link"]}</a>')
         credits.setAlignment(Qt.AlignmentFlag.AlignCenter)
         credits.setOpenExternalLinks(True)
         font = QFont()
@@ -5986,43 +6082,60 @@ class BillTrackerWindow(QMainWindow):
         btn_layout.addWidget(pdf_btn)
         
         about_layout.addLayout(btn_layout)
-        about_group.setLayout(about_layout)
-        scroll_layout.addWidget(about_group)
         
         # Other Actions
         actions_group = QGroupBox(STRINGS["actions_group_title"])
-        actions_layout = QHBoxLayout()
+        actions_layout = QGridLayout()
         
         search_btn = QPushButton(STRINGS["btn_search_bills"])
         search_btn.setIcon(get_icon("search"))
         search_btn.clicked.connect(self.open_search)
-        actions_layout.addWidget(search_btn)
+        actions_layout.addWidget(search_btn, 0, 0)
         
         converter_btn = QPushButton(STRINGS["converter_button"])
         converter_btn.setIcon(get_icon("money-bill"))
         converter_btn.clicked.connect(self.open_converter)
-        actions_layout.addWidget(converter_btn)
+        actions_layout.addWidget(converter_btn, 0, 1)
         
         settings_btn = QPushButton(STRINGS["settings_button"])
         settings_btn.setIcon(get_icon("settings"))
         settings_btn.clicked.connect(self.open_settings)
-        actions_layout.addWidget(settings_btn)
+        actions_layout.addWidget(settings_btn, 0, 2)
         
         tray_btn = QPushButton(STRINGS["btn_minimize_tray"])
         tray_btn.setIcon(get_icon("minimize"))
         tray_btn.clicked.connect(self.hide_to_tray)
-        actions_layout.addWidget(tray_btn)
+        actions_layout.addWidget(tray_btn, 1, 0)
         
         refresh_btn = QPushButton(STRINGS["refresh_rates_button"])
         refresh_btn.setIcon(get_icon("refresh"))
         refresh_btn.clicked.connect(self.refresh_rates)
-        actions_layout.addWidget(refresh_btn)
+        actions_layout.addWidget(refresh_btn, 1, 1)
         
         actions_group.setLayout(actions_layout)
         scroll_layout.addWidget(actions_group)
         
         # Spacer
         scroll_layout.addStretch()
+
+    def create_dashboard_card(self, title):
+        card = QFrame()
+        card.setObjectName("summaryCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(8)
+        label = QLabel(title)
+        label.setObjectName("cardTitle")
+        value = QLabel("0.00")
+        value.setObjectName("cardValue")
+        value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(label)
+        layout.addWidget(value)
+        return card, value
+
+    def open_add_bill_dialog(self):
+        self.add_bill_dialog.open()
+        self.bill_name_input.setFocus()
 
     def setup_unpaid_tab(self):
         layout = QVBoxLayout()
@@ -6061,6 +6174,10 @@ class BillTrackerWindow(QMainWindow):
             STRINGS["header_frequency"]
         ])
         self.unpaid_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.unpaid_table.verticalHeader().setVisible(False)
+        self.unpaid_table.verticalHeader().setDefaultSectionSize(42)
+        self.unpaid_table.setShowGrid(False)
+        self.unpaid_table.setAlternatingRowColors(True)
         self.unpaid_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.unpaid_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 
@@ -6095,6 +6212,10 @@ class BillTrackerWindow(QMainWindow):
             STRINGS["header_frequency"]
         ])
         self.paid_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.paid_table.verticalHeader().setVisible(False)
+        self.paid_table.verticalHeader().setDefaultSectionSize(42)
+        self.paid_table.setShowGrid(False)
+        self.paid_table.setAlternatingRowColors(True)
         self.paid_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.paid_table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 
@@ -6320,6 +6441,7 @@ class BillTrackerWindow(QMainWindow):
             QMessageBox.critical(self, STRINGS["title_error"], f"Failed to set budget: {e}")
     
     def add_bill(self):
+        dialog_parent = self.add_bill_dialog if self.add_bill_dialog.isVisible() else self
         name = sanitize_input(self.bill_name_input.text()) # Hardened: Strip hidden chars
         amount_text = self.bill_amount_input.text()
         currency = self.bill_currency_combo.currentText()
@@ -6328,7 +6450,7 @@ class BillTrackerWindow(QMainWindow):
         due_date = self.bill_date_input.date().toString('yyyy-MM-dd')
         
         if not name or not amount_text:
-            QMessageBox.warning(self, STRINGS["dialog_input_error"], STRINGS["error_enter_name_amount"])
+            QMessageBox.warning(dialog_parent, STRINGS["dialog_input_error"], STRINGS["error_enter_name_amount"])
             return
             
         try:
@@ -6336,14 +6458,14 @@ class BillTrackerWindow(QMainWindow):
             if amount <= 0:
                 raise ValueError
             if amount > 1000000000:
-                QMessageBox.warning(self, STRINGS["dialog_input_error"], STRINGS["msg_amount_large"])
+                QMessageBox.warning(dialog_parent, STRINGS["dialog_input_error"], STRINGS["msg_amount_large"])
                 return
         except ValueError:
-            QMessageBox.warning(self, STRINGS["dialog_input_error"], STRINGS["error_positive_amount"])
+            QMessageBox.warning(dialog_parent, STRINGS["dialog_input_error"], STRINGS["error_positive_amount"])
             return
         except Exception as e:
             logging.warning(f"Invalid bill amount format: {e}")
-            QMessageBox.warning(self, STRINGS["dialog_input_error"], STRINGS["msg_invalid_format"])
+            QMessageBox.warning(dialog_parent, STRINGS["dialog_input_error"], STRINGS["msg_invalid_format"])
             return
         
         bill = {
@@ -6364,7 +6486,8 @@ class BillTrackerWindow(QMainWindow):
         
         self.save_data()
         self.update_display()
-        
+        self.add_bill_dialog.accept()
+
         QMessageBox.information(self, STRINGS["title_success"], STRINGS["msg_bill_added"].format(name))
 
     def pay_bill(self, bill, silent=False):
@@ -6803,7 +6926,8 @@ class BillTrackerWindow(QMainWindow):
 
     def manage_categories(self):
         """Open the category management dialog."""
-        dialog = CategoryManagerDialog(self, self.custom_categories.copy())
+        parent = self.add_bill_dialog if self.add_bill_dialog.isVisible() else self
+        dialog = CategoryManagerDialog(parent, self.custom_categories.copy())
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.custom_categories = dialog.get_data()
             self.save_data()
@@ -6878,7 +7002,7 @@ class BillTrackerWindow(QMainWindow):
         """Pre-fill Add Bill with the double-clicked date."""
         self.tabs.setCurrentIndex(0) # Switch to Dashboard
         self.bill_date_input.setDate(date)
-        self.bill_name_input.setFocus()
+        self.open_add_bill_dialog()
         
     def update_charts(self):
         if not hasattr(self, 'budget_chart'):
@@ -6944,19 +7068,20 @@ class BillTrackerWindow(QMainWindow):
         # Update summary
         summary_curr = self.summary_currency_combo.currentText()
         meta = self.currencies.get(summary_curr, {'symbol': '$'})
-        summary_symbol = meta.get('symbol', '$')
+        summary_symbol = meta.get('symbol', '$') if isinstance(meta, dict) else meta
         summary_rate = rates.get(summary_curr, 1)
-        
-        if summary_rate > 0:
-            total_unpaid_usd = 0
-            for b in self.unpaid_bills:
-                b_rate = self.get_exchange_rate(b.get('currency', 'USD'))
-                total_unpaid_usd += b['amount'] / (b_rate or 1.0)
 
+        total_unpaid_usd = 0
+        for b in self.unpaid_bills:
+            b_rate = self.get_exchange_rate(b.get('currency', 'USD'))
+            total_unpaid_usd += b['amount'] / (b_rate or 1.0)
+
+        if summary_rate > 0:
             remaining_usd = current_budget - total_unpaid_usd
-            
-            self.total_unpaid_label.setText(f"{STRINGS['total_unpaid_label']} {summary_symbol}{total_unpaid_usd * summary_rate:,.2f}")
-            self.remaining_budget_label.setText(f"{STRINGS['budget_after_paying_label']} {summary_symbol}{remaining_usd * summary_rate:,.2f}")
+
+            self.budget_card_value.setText(f"{summary_symbol}{current_budget * summary_rate:,.2f}")
+            self.total_unpaid_label.setText(f"{summary_symbol}{total_unpaid_usd * summary_rate:,.2f}")
+            self.remaining_budget_label.setText(f"{summary_symbol}{remaining_usd * summary_rate:,.2f}")
             
             if current_budget > 0:
                 percentage = remaining_usd / current_budget
@@ -6968,6 +7093,8 @@ class BillTrackerWindow(QMainWindow):
                     self.progress_bar.setStyleSheet(f"QProgressBar::chunk {{ background-color: {p_colors['warning']}; }}")
                 else:
                     self.progress_bar.setStyleSheet(f"QProgressBar::chunk {{ background-color: {p_colors['success']}; }}")
+            else:
+                self.progress_bar.setValue(0)
             
             # Update Dashboard Savings Progress (v6.7.0)
             if hasattr(self, 'dash_savings_progress'):
@@ -7002,10 +7129,38 @@ class BillTrackerWindow(QMainWindow):
         # Update Tables
         self.update_unpaid_table_view()
         self.update_paid_table_view()
+        self.update_upcoming_bills()
         
         # v6.3.1: Ensure Subscription Tab stays in sync
         if hasattr(self, 'subscription_tab'):
             self.subscription_tab.refresh_data()
+
+    def update_upcoming_bills(self):
+        self.upcoming_list.clear()
+        if not self.unpaid_bills:
+            item = QListWidgetItem(STRINGS["no_upcoming_bills"])
+            item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.upcoming_list.addItem(item)
+            return
+
+        parsed_dates = {}
+
+        def date_key(entry):
+            index, bill = entry
+            due = bill.get('due_date', '')
+            if isinstance(due, str):
+                if due not in parsed_dates:
+                    parsed_dates[due] = safe_parse_date(due)
+                return parsed_dates[due], index
+            return safe_parse_date(due), index
+
+        for _, bill in heapq.nsmallest(5, enumerate(self.unpaid_bills), key=date_key):
+            metadata = self.currencies.get(bill.get('currency'), {'symbol': '$'})
+            symbol = metadata.get('symbol', '$') if isinstance(metadata, dict) else metadata
+            due = bill.get('due_date') or STRINGS["no_date_label"]
+            item = QListWidgetItem(f"{bill['name']}   ·   {due}   ·   {symbol}{bill['amount']:,.2f}")
+            item.setData(Qt.ItemDataRole.UserRole, bill)
+            self.upcoming_list.addItem(item)
 
     def update_unpaid_table_view(self):
         """Update only the unpaid bills table (optimized)."""
@@ -7635,7 +7790,8 @@ class BillTrackerWindow(QMainWindow):
 
     def open_currency_search(self, combo_box):
         """Open searchable currency selector for a combo box (Global)."""
-        dialog = CurrencySelectorDialog(self, self.currencies, combo_box.currentText())
+        parent = self.add_bill_dialog if self.add_bill_dialog.isVisible() else self
+        dialog = CurrencySelectorDialog(parent, self.currencies, combo_box.currentText())
         if dialog.exec() == QDialog.DialogCode.Accepted:
             selected = dialog.get_selected_currency()
             if selected:
@@ -7649,11 +7805,8 @@ class BillTrackerWindow(QMainWindow):
     
     def quick_add_bill(self):
         """Open add bill dialog from anywhere using Ctrl+N."""
-        # Switch to Dashboard tab where the add bill form is
         self.tabs.setCurrentIndex(0)
-        # Focus on the bill name input
-        if hasattr(self, 'bill_name_input'):
-            self.bill_name_input.setFocus()
+        self.open_add_bill_dialog()
 
 
     
